@@ -102,4 +102,6 @@ wgpu is left-handed while cgmath is right-handed.
 # Features Implemented
 * model format conversion
 * mesh texturing
+* camera
+* instanced rendering
 * depth buffer

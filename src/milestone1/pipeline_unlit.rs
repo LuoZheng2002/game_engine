@@ -1,4 +1,4 @@
-use crate::milestone1::vertex::Vertex;
+use crate::milestone1::{instance::InstanceRaw, vertex::Vertex};
 
 // unlit pipeline
 pub struct PipelineUnlit {
@@ -62,7 +62,7 @@ impl PipelineUnlit {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[Some(Vertex::desc())],
+                buffers: &[Some(Vertex::desc()), Some(InstanceRaw::desc())],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {

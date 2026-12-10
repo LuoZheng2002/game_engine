@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 pub mod camera;
+pub mod instance;
 pub mod model;
 pub mod pipeline_unlit;
 pub mod vertex;
@@ -16,6 +17,7 @@ use winit::{
 
 use crate::milestone1::{
     camera::{Camera, CameraUniform},
+    instance::{ModelInstance, ModelInstances},
     model::{ModelCpu, ModelGpu},
     pipeline_unlit::PipelineUnlit,
     vertex::Vertex,
@@ -31,7 +33,17 @@ pub struct State {
     pipeline_unlit: PipelineUnlit,
     model_gpu: ModelGpu,
     camera: Camera,
+    model_instances: ModelInstances,
 }
+
+use cgmath::prelude::*;
+
+const NUM_INSTANCES_PER_ROW: u32 = 10;
+const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(
+    NUM_INSTANCES_PER_ROW as f32 * 0.5,
+    0.0,
+    NUM_INSTANCES_PER_ROW as f32 * 0.5,
+);
 
 impl State {
     // We don't need this to be async right now,
@@ -105,9 +117,31 @@ impl State {
         let model_gpu =
             model_cpu.to_gpu(&device, &queue, &pipeline_unlit.texture_bind_group_layout);
 
-        // let num_indices = INDICES.len() as u32;
+        let instances = (0..NUM_INSTANCES_PER_ROW)
+            .flat_map(|z| {
+                (0..NUM_INSTANCES_PER_ROW).map(move |x| {
+                    let position = cgmath::Vector3 {
+                        x: x as f32,
+                        y: 0.0,
+                        z: z as f32,
+                    } - INSTANCE_DISPLACEMENT;
 
-        // in new() after creating `camera`
+                    let rotation = if position.is_zero() {
+                        // this is needed so an object at (0, 0, 0) won't get scaled to zero
+                        // as Quaternions can affect scale if they're not created correctly
+                        cgmath::Quaternion::from_axis_angle(
+                            cgmath::Vector3::unit_z(),
+                            cgmath::Deg(0.0),
+                        )
+                    } else {
+                        cgmath::Quaternion::from_axis_angle(position.normalize(), cgmath::Deg(45.0))
+                    };
+
+                    ModelInstance { position, rotation }
+                })
+            })
+            .collect::<Vec<_>>();
+        let model_instances = ModelInstances::new(instances, &device);
 
         Ok(Self {
             surface,
@@ -119,6 +153,7 @@ impl State {
             pipeline_unlit,
             model_gpu,
             camera,
+            model_instances,
         })
     }
 
@@ -201,11 +236,12 @@ impl State {
             render_pass.set_bind_group(0, &self.model_gpu.texture_bind_group, &[]); // NEW!
             render_pass.set_bind_group(1, &self.camera.bind_group, &[]);
             render_pass.set_vertex_buffer(0, self.model_gpu.vertex_buffer.slice(..));
+            render_pass.set_vertex_buffer(1, self.model_instances.instance_buffer.slice(..));
             render_pass.set_index_buffer(
                 self.model_gpu.index_buffer.slice(..),
                 wgpu::IndexFormat::Uint16,
             );
-            render_pass.draw_indexed(0..self.model_gpu.num_indices, 0, 0..1);
+            render_pass.draw_indexed(0..self.model_gpu.num_indices, 0, 0..self.model_instances.instances.len() as _);
         }
 
         // submit will accept anything that implements IntoIter
