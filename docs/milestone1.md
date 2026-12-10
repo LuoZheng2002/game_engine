@@ -95,6 +95,9 @@ We still need a temporary structure for the cpu representation of the model when
 
 For a model's transform, currently we regard it as independent of the model resource itself.
 
+## Handedness
+wgpu is left-handed while cgmath is right-handed.
+
 
 # Features Implemented
 * model format conversion

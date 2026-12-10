@@ -120,10 +120,12 @@ impl ModelCpu {
             ],
             label: Some("texture_bind_group"),
         });
+        let num_indices = self.indices.len() as u32;
 
         ModelGpu {
             vertex_buffer,
             index_buffer,
+            num_indices,
             texture_bind_group,
         }
     }
@@ -132,6 +134,7 @@ impl ModelCpu {
 pub struct ModelGpu {
     pub vertex_buffer: wgpu::Buffer,
     pub index_buffer: wgpu::Buffer,
+    pub num_indices: u32,
     // pub texture_view: wgpu::TextureView, // we can retrieve wgpu::Texture from it
     // pub sampler: wgpu::Sampler,
     pub texture_bind_group: wgpu::BindGroup,

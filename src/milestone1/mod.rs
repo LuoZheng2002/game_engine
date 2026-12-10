@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+pub mod camera;
 pub mod model;
 pub mod pipeline_unlit;
 pub mod vertex;
@@ -14,6 +15,7 @@ use winit::{
 };
 
 use crate::milestone1::{
+    camera::{Camera, CameraUniform},
     model::{ModelCpu, ModelGpu},
     pipeline_unlit::PipelineUnlit,
     vertex::Vertex,
@@ -27,8 +29,8 @@ pub struct State {
     is_surface_configured: bool,
     window: Arc<Window>,
     pipeline_unlit: PipelineUnlit,
-    num_indices: u32,
     model_gpu: ModelGpu,
+    camera: Camera,
 }
 
 impl State {
@@ -92,29 +94,20 @@ impl State {
             color_space: wgpu::SurfaceColorSpace::Auto,
         };
 
+        let camera = Camera::new(&device, &config);
+        let pipeline_unlit = PipelineUnlit::new(&device, &config, &camera.bind_group_layout);
         let texture_png_bytes = include_bytes!("happy-tree.png").to_vec();
         let model_cpu = ModelCpu {
             vertices: VERTICES.to_vec(),
             indices: INDICES.to_vec(),
             texture_png_bytes,
         };
-        let pipeline_unlit = PipelineUnlit::new(&device, &config);
         let model_gpu =
             model_cpu.to_gpu(&device, &queue, &pipeline_unlit.texture_bind_group_layout);
 
-        // let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        //     label: Some("Vertex Buffer"),
-        //     contents: bytemuck::cast_slice(VERTICES),
-        //     usage: wgpu::BufferUsages::VERTEX,
-        // });
-        // let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        //     label: Some("Index Buffer"),
-        //     contents: bytemuck::cast_slice(INDICES),
-        //     usage: wgpu::BufferUsages::INDEX,
-        // });
+        // let num_indices = INDICES.len() as u32;
 
-        // let num_vertices = VERTICES.len() as u32;
-        let num_indices = INDICES.len() as u32;
+        // in new() after creating `camera`
 
         Ok(Self {
             surface,
@@ -123,9 +116,9 @@ impl State {
             config,
             is_surface_configured: false,
             window,
-            num_indices,
             pipeline_unlit,
             model_gpu,
+            camera,
         })
     }
 
@@ -206,12 +199,13 @@ impl State {
             });
             render_pass.set_pipeline(&self.pipeline_unlit.render_pipeline);
             render_pass.set_bind_group(0, &self.model_gpu.texture_bind_group, &[]); // NEW!
+            render_pass.set_bind_group(1, &self.camera.bind_group, &[]);
             render_pass.set_vertex_buffer(0, self.model_gpu.vertex_buffer.slice(..));
             render_pass.set_index_buffer(
                 self.model_gpu.index_buffer.slice(..),
                 wgpu::IndexFormat::Uint16,
             );
-            render_pass.draw_indexed(0..self.num_indices, 0, 0..1);
+            render_pass.draw_indexed(0..self.model_gpu.num_indices, 0, 0..1);
         }
 
         // submit will accept anything that implements IntoIter
@@ -220,7 +214,9 @@ impl State {
 
         Ok(())
     }
-    fn update(&mut self) {}
+    fn update(&mut self) {
+        self.camera.update(&self.queue, &self.config);
+    }
 }
 
 const VERTICES: &[Vertex] = &[
