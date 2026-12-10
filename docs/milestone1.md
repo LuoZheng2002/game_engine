@@ -39,6 +39,33 @@ Finally, we call `queue.submit` and `queue.present`.
 * Shader object created through `device.create_shader_module`
 * To create a render pipeline, we need `render_pipeline_layout`, vertex, fragment, primitive and depth stencil.
 
+* Reason for bind group: resources change at different frequencies (frame, pass, material, object)
+
+| Group         | Resources                                  | Update or binding frequency |
+|---------------|--------------------------------------------|-----------------------------|
+| 0 — Global    | Camera, time, lighting                     | Per frame                   |
+| 1 — Pass      | Shadow maps, environment textures          | Per pass                    |
+| 2 — Material  | Textures, samplers, material properties    | Per material                |
+| 3 — Object    | Model matrix, object properties            | Per object                  |
+
+| Group | Responsibility | Example resources |
+|---|---|---|
+| 0 | Scene | Camera, global lighting, time |
+| 1 | Render pass | Shadow maps, environment maps, pass parameters |
+| 2 | Material | Albedo, normal map, roughness, samplers |
+| 3 | Object | Transform, animation, object ID |
+
+
+For now, we set the unlit material to only contain the texture image.
+One model should have its unique vertices and texture image. No mesh or texture should be shared across models.
+
+Currently we only consider one piece of mesh per model, and one texture image per model.
+
+For the bind group, currently texture and vertex should have the same update frequency, but we still separate them into different groups.
+
+* We use `device.create_buffer_init` to create the vertex buffer.
+* We use `VertexBufferLayout` to define the vertex buffer layout.
+
 # Features Implemented
 * model format conversion
 * mesh texturing
