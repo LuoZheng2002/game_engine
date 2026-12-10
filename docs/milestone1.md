@@ -93,6 +93,8 @@ We load the model directly from the file system. Currently, we want our disk mod
 
 We still need a temporary structure for the cpu representation of the model when deserializing from the disk. Then we immediately convert it to the gpu version.
 
+For a model's transform, currently we regard it as independent of the model resource itself.
+
 
 # Features Implemented
 * model format conversion
