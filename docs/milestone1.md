@@ -66,6 +66,34 @@ For the bind group, currently texture and vertex should have the same update fre
 * We use `device.create_buffer_init` to create the vertex buffer.
 * We use `VertexBufferLayout` to define the vertex buffer layout.
 
+## Textured model resource management
+Currently, we assume that there should be only 1 instance per model in the scene. Duplicate models will need duplicate resources.
+
+Resource that a model needs:
+* Vertex buffer and index buffer
+* Texture image and sampler
+
+Procedure of rendering a model:
+1. Bind the pipeline
+2. Bind the vertex buffer and index buffer
+3. Bind the texture image and sampler to the pipeline
+4. Call `draw_indexed` to render the model
+
+Therefore, for the resource of a model:
+* On the cpu side, we have bind groups and vertex and index buffer handles
+* On the gpu side, we have corresponding resources
+
+Currently, we do not make the model itself to have dynamic resources. Therefore, it is common practice to load the model resources to gpu and discard the cpu copy. We use eager loading regardless of whether the resource will be used.
+
+Therefore, the runtime model resource should include:
+* vertex and index buffers on the gpu
+* texture image and sampler on the gpu
+
+We load the model directly from the file system. Currently, we want our disk model format to be of a single file and can be directly deserialized through serde library.
+
+We still need a temporary structure for the cpu representation of the model when deserializing from the disk. Then we immediately convert it to the gpu version.
+
+
 # Features Implemented
 * model format conversion
 * mesh texturing
