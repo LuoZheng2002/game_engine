@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 pub mod camera;
+pub mod depth_texture;
 pub mod instance;
 pub mod model;
 pub mod pipeline_unlit;
@@ -17,6 +18,7 @@ use winit::{
 
 use crate::milestone1::{
     camera::{Camera, CameraUniform},
+    depth_texture::DepthTexture,
     instance::{ModelInstance, ModelInstances},
     model::{ModelCpu, ModelGpu},
     pipeline_unlit::PipelineUnlit,
@@ -34,11 +36,12 @@ pub struct State {
     model_gpu: ModelGpu,
     camera: Camera,
     model_instances: ModelInstances,
+    depth_texture: DepthTexture,
 }
 
 use cgmath::prelude::*;
 
-const NUM_INSTANCES_PER_ROW: u32 = 10;
+const NUM_INSTANCES_PER_ROW: u32 = 3;
 const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(
     NUM_INSTANCES_PER_ROW as f32 * 0.5,
     0.0,
@@ -121,10 +124,10 @@ impl State {
             .flat_map(|z| {
                 (0..NUM_INSTANCES_PER_ROW).map(move |x| {
                     let position = cgmath::Vector3 {
-                        x: x as f32,
+                        x: x as f32 / 5.0,
                         y: 0.0,
-                        z: z as f32,
-                    } - INSTANCE_DISPLACEMENT;
+                        z: z as f32 / 5.0,
+                    } - INSTANCE_DISPLACEMENT / 5.0;
 
                     let rotation = if position.is_zero() {
                         // this is needed so an object at (0, 0, 0) won't get scaled to zero
@@ -142,6 +145,7 @@ impl State {
             })
             .collect::<Vec<_>>();
         let model_instances = ModelInstances::new(instances, &device);
+        let depth_texture = DepthTexture::new(&device, &config, "depth texture");
 
         Ok(Self {
             surface,
@@ -154,6 +158,7 @@ impl State {
             model_gpu,
             camera,
             model_instances,
+            depth_texture,
         })
     }
 
@@ -165,6 +170,7 @@ impl State {
             self.surface.configure(&self.device, &self.config);
             self.is_surface_configured = true;
         }
+        self.depth_texture = DepthTexture::new(&self.device, &self.config, "depth_texture");
     }
 
     fn handle_key(&self, event_loop: &ActiveEventLoop, code: KeyCode, is_pressed: bool) {
@@ -227,7 +233,14 @@ impl State {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.depth_texture.view,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
                 occlusion_query_set: None,
                 timestamp_writes: None,
                 multiview_mask: None,
@@ -241,7 +254,11 @@ impl State {
                 self.model_gpu.index_buffer.slice(..),
                 wgpu::IndexFormat::Uint16,
             );
-            render_pass.draw_indexed(0..self.model_gpu.num_indices, 0, 0..self.model_instances.instances.len() as _);
+            render_pass.draw_indexed(
+                0..self.model_gpu.num_indices,
+                0,
+                0..self.model_instances.instances.len() as _,
+            );
         }
 
         // submit will accept anything that implements IntoIter

@@ -1,4 +1,4 @@
-use crate::milestone1::{instance::InstanceRaw, vertex::Vertex};
+use crate::milestone1::{depth_texture::DepthTexture, instance::InstanceRaw, vertex::Vertex};
 
 // unlit pipeline
 pub struct PipelineUnlit {
@@ -87,7 +87,13 @@ impl PipelineUnlit {
                 // Requires Features::CONSERVATIVE_RASTERIZATION
                 conservative: false,
             },
-            depth_stencil: None, // 1.
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DepthTexture::DEPTH_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less), // 1.
+                stencil: wgpu::StencilState::default(),           // 2.
+                bias: wgpu::DepthBiasState::default(),
+            }),
             multisample: wgpu::MultisampleState {
                 count: 1,                         // 2.
                 mask: !0,                         // 3.
