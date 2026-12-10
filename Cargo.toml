@@ -7,9 +7,13 @@ edition = "2024"
 anyhow = "1.0.105"
 bytemuck = "1.25.2"
 cgmath = "0.18.0"
+clap = { version = "4.6.10", features = ["derive"] }
 env_logger = "0.11.12"
 image = { version = "0.25.10", features = ["png", "jpeg"] }
 log = "0.4.35"
 pollster = "1.0.3"
+postcard = { version = "1.2.0", features = ["use-std"] }
+serde = { version = "1.0.230", features = ["derive"] }
+tobj = "4.0.5"
 wgpu = "31.0.1"
 winit = "0.30.13"

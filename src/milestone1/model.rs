@@ -1,8 +1,9 @@
 use image::DynamicImage;
+use serde::{Deserialize, Serialize};
 use wgpu::util::DeviceExt;
 
 use crate::milestone1::vertex::Vertex;
-
+#[derive(Serialize, Deserialize)]
 pub struct ModelCpu {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u16>,

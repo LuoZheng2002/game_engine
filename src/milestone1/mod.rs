@@ -4,10 +4,9 @@ pub mod camera;
 pub mod depth_texture;
 pub mod instance;
 pub mod model;
+pub mod obj_converter;
 pub mod pipeline_unlit;
 pub mod vertex;
-
-use wgpu::util::DeviceExt;
 use winit::{
     application::ApplicationHandler,
     event::{KeyEvent, WindowEvent},
@@ -17,7 +16,7 @@ use winit::{
 };
 
 use crate::milestone1::{
-    camera::{Camera, CameraUniform},
+    camera::Camera,
     depth_texture::DepthTexture,
     instance::{ModelInstance, ModelInstances},
     model::{ModelCpu, ModelGpu},
@@ -41,12 +40,9 @@ pub struct State {
 
 use cgmath::prelude::*;
 
-const NUM_INSTANCES_PER_ROW: u32 = 3;
-const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(
-    NUM_INSTANCES_PER_ROW as f32 * 0.5,
-    0.0,
-    NUM_INSTANCES_PER_ROW as f32 * 0.5,
-);
+const NUM_INSTANCES_PER_ROW: u32 = 10;
+
+const SPACE_BETWEEN: f32 = 3.0;
 
 impl State {
     // We don't need this to be async right now,
@@ -111,27 +107,27 @@ impl State {
 
         let camera = Camera::new(&device, &config);
         let pipeline_unlit = PipelineUnlit::new(&device, &config, &camera.bind_group_layout);
-        let texture_png_bytes = include_bytes!("happy-tree.png").to_vec();
-        let model_cpu = ModelCpu {
-            vertices: VERTICES.to_vec(),
-            indices: INDICES.to_vec(),
-            texture_png_bytes,
-        };
+        // let texture_png_bytes = include_bytes!("happy-tree.png").to_vec();
+        // let model_cpu = ModelCpu {
+        //     vertices: VERTICES.to_vec(),
+        //     indices: INDICES.to_vec(),
+        //     texture_png_bytes,
+        // };
+        // let model_cpu = obj_to_model_cpu("src/milestone1/cube/cube.obj");
+        let model_cpu =
+            postcard::from_bytes::<ModelCpu>(include_bytes!("../../apple_model")).unwrap();
         let model_gpu =
             model_cpu.to_gpu(&device, &queue, &pipeline_unlit.texture_bind_group_layout);
-
+        let apple_scale = cgmath::vec3(25.0, 25.0, 25.0);
         let instances = (0..NUM_INSTANCES_PER_ROW)
             .flat_map(|z| {
                 (0..NUM_INSTANCES_PER_ROW).map(move |x| {
-                    let position = cgmath::Vector3 {
-                        x: x as f32 / 5.0,
-                        y: 0.0,
-                        z: z as f32 / 5.0,
-                    } - INSTANCE_DISPLACEMENT / 5.0;
+                    let x = SPACE_BETWEEN * (x as f32 - NUM_INSTANCES_PER_ROW as f32 / 2.0);
+                    let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCES_PER_ROW as f32 / 2.0);
+
+                    let position = cgmath::Vector3 { x, y: 0.0, z };
 
                     let rotation = if position.is_zero() {
-                        // this is needed so an object at (0, 0, 0) won't get scaled to zero
-                        // as Quaternions can affect scale if they're not created correctly
                         cgmath::Quaternion::from_axis_angle(
                             cgmath::Vector3::unit_z(),
                             cgmath::Deg(0.0),
@@ -140,7 +136,11 @@ impl State {
                         cgmath::Quaternion::from_axis_angle(position.normalize(), cgmath::Deg(45.0))
                     };
 
-                    ModelInstance { position, rotation }
+                    ModelInstance {
+                        position,
+                        rotation,
+                        scale: apple_scale,
+                    }
                 })
             })
             .collect::<Vec<_>>();
