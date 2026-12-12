@@ -1,6 +1,6 @@
 use std::{
     io::{BufReader, Cursor},
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use crate::milestone1::{model::ModelCpu, vertex::Vertex};
@@ -8,7 +8,7 @@ use crate::milestone1::{model::ModelCpu, vertex::Vertex};
 pub fn obj_to_model_cpu(obj_path: impl Into<PathBuf>) -> ModelCpu {
     let obj_path = obj_path.into();
     let obj_text = std::fs::read_to_string(&obj_path)
-        .map_err(|e| format!("Failed to read file: {:?}", obj_path))
+        .map_err(|_| format!("Failed to read file: {:?}", obj_path))
         .unwrap();
     let obj_cursor = Cursor::new(obj_text);
     let mut obj_reader = BufReader::new(obj_cursor);
@@ -24,7 +24,7 @@ pub fn obj_to_model_cpu(obj_path: impl Into<PathBuf>) -> ModelCpu {
         |p| {
             let relative_path = obj_parent_dir.join(p);
             let mat_text = std::fs::read_to_string(&relative_path)
-                .map_err(|e| format!("Failed to read material file: {:?}", relative_path))
+                .map_err(|_| format!("Failed to read material file: {:?}", relative_path))
                 .unwrap();
             tobj::load_mtl_buf(&mut BufReader::new(Cursor::new(mat_text)))
         },
@@ -40,7 +40,7 @@ pub fn obj_to_model_cpu(obj_path: impl Into<PathBuf>) -> ModelCpu {
     let material = &obj_materials[0];
     let diffuse_texture_path = obj_parent_dir.join(material.diffuse_texture.as_ref().unwrap());
     let diffuse_texture_content = std::fs::read(&diffuse_texture_path)
-        .map_err(|e| format!("Failed to read file: {:?}", diffuse_texture_path))
+        .map_err(|_| format!("Failed to read file: {:?}", diffuse_texture_path))
         .unwrap();
 
     assert!(models.len() > 0);
@@ -56,7 +56,7 @@ pub fn obj_to_model_cpu(obj_path: impl Into<PathBuf>) -> ModelCpu {
         .zip(model.mesh.normals.chunks_exact(3))
         .zip(model.mesh.texcoords.chunks_exact(2));
     let vertices = coords
-        .map(|((position, normals), texcoords)| Vertex {
+        .map(|((position, _), texcoords)| Vertex {
             position: [position[0], position[1], position[2]],
             tex_coords: [texcoords[0], 1.0 - texcoords[1]],
             // normal: if normals.is_empty() {

@@ -105,3 +105,5 @@ wgpu is left-handed while cgmath is right-handed.
 * camera
 * instanced rendering
 * depth buffer
+* displays a 2D array of apples with random orientations and random spinning speed
+* camera position and orientation can be controlled with keyboard and mouse, like in other game engines
