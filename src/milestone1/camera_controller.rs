@@ -100,7 +100,7 @@ impl CameraController {
         camera.params.pitch += cgmath::Deg(self.pitch_speed * -self.mouse_delta_y);
         self.mouse_delta_x = 0.0;
         self.mouse_delta_y = 0.0;
-        let forward = cgmath::Matrix3::from_angle_y(camera.params.yaw)
+        let forward = cgmath::Matrix3::from_angle_y(-camera.params.yaw)
             * cgmath::Matrix3::from_angle_x(camera.params.pitch)
             * cgmath::Vector3::new(0.0, 0.0, -1.0);
         let forward_norm = forward.normalize();
